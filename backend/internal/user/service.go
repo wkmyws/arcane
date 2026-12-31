@@ -288,7 +288,7 @@ func (s *UserService) createUserInTx(ctx context.Context, tx *database.Queries, 
 	localUser.CreatedAt = cmp.Or(localUser.CreatedAt, now)
 	localUser.UpdatedAt = new(now.UTC())
 	localUser.TimeFormat = cmp.Or(localUser.TimeFormat, types.TimeFormatAuto)
-	if err := s.ClaimUsername(ctx, tx, localUser.Username, ""); err != nil {
+	if err := s.claimUsername(ctx, tx, localUser.Username, ""); err != nil {
 		return err
 	}
 	if localUser.OidcSubjectID == nil {
@@ -551,7 +551,7 @@ func (s *UserService) validateProfileChange(ctx context.Context, tx *database.Qu
 		return nil, ErrLdapManaged
 	}
 	if desired.Username != current.Username {
-		if err := s.ClaimUsername(ctx, tx, desired.Username, current.ID); err != nil {
+		if err := s.claimUsername(ctx, tx, desired.Username, current.ID); err != nil {
 			return nil, err
 		}
 	}
@@ -601,7 +601,7 @@ func normalizeOptionalEmail(email *string) (*string, error) {
 	return &trimmedEmail, nil
 }
 
-func (s *UserService) ClaimUsername(ctx context.Context, tx *database.Queries, username, userID string) error {
+func (s *UserService) claimUsername(ctx context.Context, tx *database.Queries, username, userID string) error {
 	if s.db.Name() == "postgres" {
 		if err := tx.LockUsername(ctx, username); err != nil {
 			return fmt.Errorf("failed to lock username: %w", err)
